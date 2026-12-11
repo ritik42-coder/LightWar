@@ -9,11 +9,23 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: 8.9 }
+      - name: Unzip project if needed
+        run: |
+          if [ -z "$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)" ]; then
+            Z=$(find . -name '*.zip' -not -path './.git/*' | head -n1)
+            if [ -z "$Z" ]; then
+              echo "ERROR: no settings.gradle.kts and no .zip in the repo. Files found:"
+              find . -not -path './.git/*' | head -50
+              exit 1
+            fi
+            echo "Unzipping $Z"
+            unzip -oq "$Z" -d _proj
+          fi
       - name: Build debug APK
         run: |
-          DIR=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)")
-          echo "Project folder: $DIR"
-          cd "$DIR"
+          F=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)
+          echo "Using $F"
+          cd "$(dirname "$F")"
           gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
